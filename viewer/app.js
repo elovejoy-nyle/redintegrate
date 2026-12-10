@@ -121,9 +121,9 @@ function makeBoard(host, B) {
 
   let view = BOX.slice(), anim = 0;
   const setView = v => { view = v; svg.setAttribute('viewBox', v.map(f2).join(' ')); labels.setAttribute('font-size', f2(Math.max(v[2] / 70, .9))); };
-  const fit = b => {
+  const fit = (b, minW = 18, minH = 12) => {
     const r = host.clientWidth / Math.max(host.clientHeight, 1);
-    let w = Math.max(b[2] - b[0], 18), h = Math.max(b[3] - b[1], 12); const cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
+    let w = Math.max(b[2] - b[0], minW), h = Math.max(b[3] - b[1], minH); const cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
     w *= 1.35; h *= 1.35; if (w / h < r) w = h * r; else h = w / r;
     return [cx - w / 2, cy - h / 2, w, h];
   };
@@ -136,9 +136,9 @@ function makeBoard(host, B) {
   };
 
   // paths: [{parts:{ref:role}, nets:[], pin:[ref,pad]|null, color}]
-  let lastPaths = [];
-  function show(paths) {
-    lastPaths = paths;
+  let lastPaths = [], lastWide = false;
+  function show(paths, wide = false) {
+    lastPaths = paths; lastWide = wide;
     hl.replaceChildren(); labels.replaceChildren();
     paths = paths.filter(p => Object.keys(p.parts).length);
     if (!paths.length) { zoomTo(BOX); return; }
@@ -168,7 +168,7 @@ function makeBoard(host, B) {
       hl.appendChild(el('path', {d: padPath(p), fill: '#ffffff'}));
       hl.appendChild(el('circle', {cx: p[1], cy: p[2], r: Math.max(p[3], p[4]) * .9 + .6, fill: 'none', stroke: '#ffffff', 'stroke-width': .35}));
     }
-    const target = fit(bb), fs = Math.max(target[2] / 70, .9), placed = [];
+    const target = wide ? fit(bb, 60, 36) : fit(bb), fs = Math.max(target[2] / 70, .9), placed = [];
     const order = {ic: 0, conn: 1, key: 2}, many = paths.length > 1;
     for (const [ref, [, role]] of Object.entries(partColor).sort((a, b) => order[a[1][1]] - order[b[1][1]])) {
       if (many && role === 'key') continue;
@@ -209,10 +209,10 @@ function makeBoard(host, B) {
   const exp = host.querySelector('.expand');
   const setBig = on => { host.classList.toggle('big', on); document.body.classList.toggle('board-big', on);
     if (exp) { exp.textContent = on ? 'Close' : 'Expand'; exp.setAttribute('aria-pressed', on); }
-    requestAnimationFrame(() => show(lastPaths)); };
+    requestAnimationFrame(() => show(lastPaths, lastWide)); };
   exp?.addEventListener('click', () => setBig(!host.classList.contains('big')));
   addEventListener('keydown', e => { if (e.key === 'Escape' && host.classList.contains('big')) setBig(false); });
-  return {show, fpBy};
+  return {show, fpBy, nets: B.nets};
 }
 
 // ---------------- Board page ----------------
@@ -220,7 +220,7 @@ const RED = '#ff3b41', BLUE = '#4f9bff';
 function boardPage(sum, B, MAP) {
   const byCh = Object.fromEntries(MAP.map(m => [m.ch, m]));
   const atts = sum.attempts;
-  let cur = atts.length - 1, onlyFails = true, pinned = null;
+  let cur = atts.length - 1, onlyFails = true, pinned = null, found = null;
 
   app.innerHTML = bar() + `<main class="page">
     <div class="head"><h1>${esc(sum.serial)}</h1><span id="badge"></span></div>
@@ -230,10 +230,11 @@ function boardPage(sum, B, MAP) {
     <div class="work">
       <section class="stage" aria-label="Board">
         <div class="board" id="board"><div class="tools"><button type="button" id="all">All failures</button><button type="button" class="expand" aria-pressed="false">Expand</button></div><div class="tip"></div></div>
-        <div class="legend"><span><i style="background:${RED}"></i>Failing parts and traces</span><span><i style="background:${BLUE}"></i>Passing channel (on hover)</span><span><i style="background:#fff;border:1px solid var(--line)"></i>Connector pin</span></div>
+        <div class="legend"><span><i style="background:${RED}"></i>Failing parts and traces</span><span><i style="background:${BLUE}"></i>Passing channel (on hover)</span><span><i style="background:#fff;border:1px solid var(--line)"></i>Connector pin</span><span><i style="background:#ffd84a"></i>Searched part</span></div>
         <div class="detail" id="detail" aria-live="polite"></div>
       </section>
       <aside class="side">
+        <input class="search" id="q" type="search" placeholder="Find a part or pin: U7, J1, J25.P8, TP205" aria-label="Find a part or pin">
         <div class="seg" role="group" aria-label="Show channels"><button type="button" data-o="1" class="on">Failing only</button><button type="button" data-o="0">All channels</button></div>
         <div id="list"></div>
       </aside>
@@ -244,6 +245,29 @@ function boardPage(sum, B, MAP) {
   const pathFor = (name, st) => { const m = byCh[name]; return m ? {parts: m.parts, nets: m.nets, pin: m.pin, color: st === 'f' ? RED : BLUE} : null; };
   const failsOf = a => Object.entries(a.ch).filter(([, v]) => v[0] === 'f').map(([k]) => k);
   const overview = () => { const a = atts[cur]; pcb.show(failsOf(a).map(n => pathFor(n, 'f')).filter(Boolean)); detail(null); };
+  // Part search: "J1", "TP205", "U7", or a pin "J25.P8" / "J25.8".
+  const YEL = '#ffd84a';
+  const isPower = n => !pcb.nets[n] || /^(GND|[+-])/.test(pcb.nets[n]);
+  function lookup(q) {
+    const m = q.trim().toUpperCase().match(/^([A-Z]+\d+)(?:\.P?([A-Z0-9]+))?$/);
+    const f = m && pcb.fpBy[m[1]]; if (!f) return null;
+    const pad = m[2] ? f.p.find(p => p[0].toUpperCase() === m[2]) : null;
+    const pads = pad ? [pad] : f.p.length <= 4 ? f.p : [];     // pins, test points and small parts show their copper
+    const nets = [...new Set(pads.map(p => p[7]))].filter(n => n && !isPower(n));
+    const ref = m[1], role = ref.startsWith('J') ? 'conn' : ref.startsWith('U') ? 'ic' : 'key';
+    const sel = {ref, pin: pad ? [ref, pad[0]] : null, parts: {[ref]: role}, nets, netNames: [...new Set(pads.map(p => pcb.nets[p[7]]).filter(Boolean))]};
+    sel.tests = MAP.filter(t => nets.some(n => t.nets.includes(n)) || (sel.pin ? !!(t.pin && t.pin[0] === ref && t.pin[1] === pad[0]) : !!t.parts[ref])).map(t => t.ch);
+    return sel;
+  }
+  const showFound = () => { pcb.show([{parts: found.parts, nets: found.nets, pin: found.pin, color: YEL}], true); foundDetail(); };
+  function foundDetail() {
+    const a = atts[cur], f = pcb.fpBy[found.ref], label = found.ref + (found.pin ? '.P' + found.pin[1] : '');
+    const rows = found.tests.map(t => { const v = a.ch[t] || ['n', '', '']; return `<dd><span class="dot ${v[0]}"></span> ${esc(t)} — ${v[0] === 'f' ? 'FAIL' : v[0] === 'p' ? 'pass' : 'not measured'}${v[1] ? ' · ' + esc(v[1]) : ''}</dd>`; });
+    $('detail').innerHTML = `<h2 class="ref">${esc(label)}</h2><p class="sub">${esc(f.v)} · ${plural(f.p.length, 'pad')}</p><dl>
+      ${found.netNames.length ? `<dt>Net</dt><dd class="ref">${esc(found.netNames.join(', '))}</dd>` : ''}
+      <dt>Tests</dt>${rows.length ? rows.join('<dt></dt>') : '<dd>Not used by any tester check</dd>'}</dl>`;
+  }
+  const idle = () => pinned ? showCh(pinned) : found ? showFound() : overview();
   const showCh = name => { const v = atts[cur].ch[name]; const p = pathFor(name, v?.[0]); pcb.show(p ? [p] : []); detail(name); };
 
   function detail(name) {
@@ -282,7 +306,7 @@ function boardPage(sum, B, MAP) {
   function list() {
     const a = atts[cur], steps = [...new Set(MAP.map(m => m.step))];
     const html = steps.map(step => {
-      const chans = MAP.filter(m => m.step === step && a.ch[m.ch] && (!onlyFails || a.ch[m.ch][0] === 'f'));
+      const chans = MAP.filter(m => m.step === step && a.ch[m.ch] && (found ? found.tests.includes(m.ch) : (!onlyFails || a.ch[m.ch][0] === 'f')));
       if (!chans.length) return '';
       const nf = MAP.filter(m => m.step === step && a.ch[m.ch]?.[0] === 'f').length;
       return `<div class="group"><h3><span>${esc(short(step))}</span><span>${nf ? `${nf} failing` : 'pass'}</span></h3>${chans.map(m => {
@@ -290,7 +314,7 @@ function boardPage(sum, B, MAP) {
         return `<button type="button" class="row ${v[0] === 'f' ? 'f' : ''}${pinned === m.ch ? ' on' : ''}" data-c="${esc(m.ch)}"><span class="dot ${v[0]}"></span><span>${esc(m.ch)}</span><span class="v">${esc(v[1])}</span>${v[2] ? `<span class="e">expected ${esc(v[2])}</span>` : ''}</button>`;
       }).join('')}</div>`;
     }).join('');
-    $('list').innerHTML = html || `<div class="group"><p class="empty">No failing channels in this attempt. Switch to All channels to browse them.</p></div>`;
+    $('list').innerHTML = html || `<div class="group"><p class="empty">${found ? `No tester check uses ${esc(found.ref + (found.pin ? '.P' + found.pin[1] : ''))}. It's highlighted on the board.` : 'No failing channels in this attempt. Switch to All channels to browse them.'}</p></div>`;
   }
 
   function render() {
@@ -298,20 +322,21 @@ function boardPage(sum, B, MAP) {
     $('badge').innerHTML = `<span class="badge ${a.verdict === 'PASS' ? '' : 'f'}">${esc(a.verdict)}</span>`;
     $('meta').textContent = `Attempt r${a.a} of ${atts.length}${a.started ? ' · ' + when(a.started) : ''}${a.fw ? ' · control FW ' + a.fw : ''} · board ${sum.board_rev}${a.files?.md ? '' : ' · summary only (no detailed report)'}`;
     $('strip').innerHTML = `<span>Attempts</span>` + atts.map((x, i) => `<button type="button" class="${x.verdict === 'PASS' ? '' : 'f'}${i === cur ? ' on' : ''}" data-i="${i}" title="r${x.a} ${esc(x.verdict)} ${esc(when(x.started))}" aria-label="Attempt r${x.a}, ${esc(x.verdict)}">${x.a}</button>`).join('');
-    diag(); list(); pinned ? showCh(pinned) : overview();
+    diag(); list(); idle();
   }
 
   $('strip').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { cur = +b.dataset.i; pinned = null; render(); } });
   $('diag').addEventListener('click', e => { const b = e.target.closest('[data-ic]'); if (!b) return; const ic = b.dataset.ic;
     pcb.show(failsOf(atts[cur]).filter(n => byCh[n]?.parts[ic]).map(n => pathFor(n, 'f'))); });
-  $('all').addEventListener('click', () => { pinned = null; list(); overview(); });
+  $('all').addEventListener('click', () => { pinned = null; found = null; $('q').value = ''; list(); overview(); });
+  $('q').addEventListener('input', e => { found = lookup(e.target.value); pinned = null; list(); idle(); });
   app.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
     onlyFails = b.dataset.o === '1'; app.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b)); list(); });
   const L = $('list');
   L.addEventListener('mouseover', e => { const r = e.target.closest('.row'); if (r) showCh(r.dataset.c); });
   L.addEventListener('focusin', e => { const r = e.target.closest('.row'); if (r) showCh(r.dataset.c); });
-  L.addEventListener('mouseleave', () => pinned ? showCh(pinned) : overview());
-  L.addEventListener('click', e => { const r = e.target.closest('.row'); if (!r) return; pinned = pinned === r.dataset.c ? null : r.dataset.c; list(); pinned ? showCh(pinned) : overview();
+  L.addEventListener('mouseleave', idle);
+  L.addEventListener('click', e => { const r = e.target.closest('.row'); if (!r) return; pinned = pinned === r.dataset.c ? null : r.dataset.c; list(); idle();
     if (innerWidth <= 960) $('board').scrollIntoView({behavior: 'smooth', block: 'start'}); });
   render();
 }
