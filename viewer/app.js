@@ -6,7 +6,10 @@ const app = document.getElementById('app');
 const page = document.body.dataset.page;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const getJson = url => fetch(url).then(r => { if (!r.ok) throw new Error(`${url} (${r.status})`); return r.json(); });
-const when = s => s ? s.replace('T', ' ').replace(/:\d\dZ$/, ' UTC') : '';
+// Times shown in Eastern (follows daylight saving), as "2026-12-09 16:10", no zone label.
+const EASTERN = new Intl.DateTimeFormat('en-CA', {timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+const when = s => { if (!s) return ''; const d = new Date(s); if (isNaN(d)) return s;
+  const p = Object.fromEntries(EASTERN.formatToParts(d).map(x => [x.type, x.value])); return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`; };
 const short = s => s.replace(/^Testing /, '').replace(/ \(load confirm\)/, '');
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const recordsUrl = new URL('../records/', BASE).href;
@@ -19,7 +22,11 @@ function fail(err) { app.innerHTML = bar() + `<main class="page"><p class="loadi
 
 // ---------------- Board list ----------------
 function indexPage(boards) {
-  let filter = 'all';
+  let filter = 'all', sort = {k: 'tested', d: -1};
+  try { const saved = JSON.parse(localStorage.getItem('hpc-board-sort')); if (saved?.k) sort = saved; } catch {}
+  const FIRST = {serial: 1, verdict: 1, latest: -1, attempts: -1, tested: -1};   // first-click direction per column
+  const cmp = (a, b) => { const x = a[sort.k], y = b[sort.k];
+    return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y))) * sort.d || a.serial.localeCompare(b.serial); };
   const failing = boards.filter(b => b.verdict !== 'PASS').length;
   app.innerHTML = bar() + `<main class="page">
     <h1>HPC board records</h1>
@@ -34,23 +41,37 @@ function indexPage(boards) {
         <button type="button" data-f="all" class="on">All</button><button type="button" data-f="fail">Failing</button><button type="button" data-f="pass">Passing</button>
       </div>
     </div>
-    <div style="overflow-x:auto"><table><thead><tr><th>Board</th><th>Verdict</th><th class="num">Latest</th><th class="num hide-s">Attempts</th><th class="hide-s">Last tested</th><th>Failing in latest</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div style="overflow-x:auto"><table><thead><tr>
+      <th><button type="button" class="sort" data-k="serial">Board</button></th>
+      <th><button type="button" class="sort" data-k="verdict">Verdict</button></th>
+      <th class="num"><button type="button" class="sort" data-k="latest">Latest</button></th>
+      <th class="num hide-s"><button type="button" class="sort" data-k="attempts">Attempts</button></th>
+      <th class="hide-s"><button type="button" class="sort" data-k="tested">Last tested</button></th>
+      <th>Failing in latest</th></tr></thead><tbody id="rows"></tbody></table></div>
     <p class="count" id="count"></p></main>`;
   const q = document.getElementById('q'), rows = document.getElementById('rows'), count = document.getElementById('count');
   const render = () => {
     const t = q.value.trim().toLowerCase().replace(/^nyl-?0*/, '');
     const hit = boards.filter(b => (filter === 'all' || (filter === 'fail') === (b.verdict !== 'PASS')) &&
       (!t || b.serial.toLowerCase().replace(/^nyl-0*/, '').includes(t)));
+    hit.sort(cmp);
+    app.querySelectorAll('.sort').forEach(b => { const on = b.dataset.k === sort.k;
+      b.closest('th').setAttribute('aria-sort', on ? (sort.d > 0 ? 'ascending' : 'descending') : 'none');
+      b.dataset.arrow = on ? (sort.d > 0 ? '▲' : '▼') : ''; });
     const shown = hit.slice(0, 500);
     rows.innerHTML = shown.map(b => `<tr class="link" data-s="${esc(b.serial)}">
-      <td><a href="${esc(b.serial)}/" class="ref">${esc(b.serial)}</a></td>
+      <td class="nw"><a href="${esc(b.serial)}/" class="ref">${esc(b.serial)}</a></td>
       <td><span class="badge ${b.verdict === 'PASS' ? '' : 'f'}">${esc(b.verdict)}</span></td>
-      <td class="num">r${b.latest}</td><td class="num hide-s">${b.attempts}</td><td class="hide-s">${esc(when(b.tested))}</td>
+      <td class="num">r${b.latest}</td><td class="num hide-s">${b.attempts}</td><td class="hide-s nw">${esc(when(b.tested))}</td>
       <td>${b.fail_steps.length ? esc(b.fail_steps.map(short).join(', ')) : '<span style="color:var(--mute)">–</span>'}</td></tr>`).join('')
       || `<tr><td colspan="6" class="empty">No board matches that.</td></tr>`;
     count.textContent = hit.length > shown.length ? `Showing ${shown.length} of ${hit.length}. Search to narrow it down.` : plural(hit.length, 'board');
   };
   q.addEventListener('input', render);
+  app.querySelector('thead').addEventListener('click', e => { const b = e.target.closest('.sort'); if (!b) return;
+    sort = sort.k === b.dataset.k ? {k: sort.k, d: -sort.d} : {k: b.dataset.k, d: FIRST[b.dataset.k]};
+    try { localStorage.setItem('hpc-board-sort', JSON.stringify(sort)); } catch {}
+    render(); });
   app.querySelector('.seg').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     filter = b.dataset.f; app.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b)); render();

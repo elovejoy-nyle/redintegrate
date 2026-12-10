@@ -19,6 +19,22 @@ and at the top: records/boards.json, records/README.md, records/index.html.
 once their copies are in the board folders. Nothing else is ever deleted.
 """
 import argparse, json, os, re, shutil, sys
+from datetime import datetime
+try:
+    from zoneinfo import ZoneInfo
+    EASTERN = ZoneInfo('America/New_York')
+except Exception:          # no tz database: fall back to the raw UTC stamp
+    EASTERN = None
+
+
+def eastern(stamp):
+    """'2026-12-09T21:10:34Z' -> '2026-12-09 16:10' (Eastern, follows daylight saving)."""
+    if not stamp or EASTERN is None:
+        return stamp or ''
+    try:
+        return datetime.fromisoformat(stamp.replace('Z', '+00:00')).astimezone(EASTERN).strftime('%Y-%m-%d %H:%M')
+    except ValueError:
+        return stamp
 from collections import defaultdict
 
 NAME = re.compile(r'^(NYL-\d+)(?:-r(\d+))?\.(md|json)$')
@@ -207,7 +223,7 @@ def main():
 
         web = f"{args.site.rstrip('/')}/records/{serial}/" if args.site else 'index.html'
         lines = [f'# {serial}', '',
-                 f"**Latest: attempt {last['a']} — {last['verdict']}** · tested {last.get('started', '?')} · "
+                 f"**Latest: attempt {last['a']} — {last['verdict']}** · tested {eastern(last.get('started')) or '?'} · "
                  f"control FW {last.get('fw', '?')} · {len(atts)} attempt{'s' * (len(atts) != 1)}", '',
                  f'[Open the board view]({web}) to see the failing parts on the PCB.', '']
         if fails:
@@ -217,7 +233,7 @@ def main():
         lines += ['## Attempts', '', '| Attempt | Verdict | Tested | Report |', '|---|---|---|---|']
         for a in reversed(atts):
             rep = a['files'].get('md') or a['files'].get('json')
-            lines.append(f"| r{a['a']} | {a['verdict']} | {a.get('started', '')} | [{os.path.basename(rep)}]({rep}) |")
+            lines.append(f"| r{a['a']} | {a['verdict']} | {eastern(a.get('started'))} | [{os.path.basename(rep)}]({rep}) |")
         open(os.path.join(bdir, 'README.md'), 'w').write('\n'.join(lines) + '\n')
 
     index.sort(key=lambda b: b['tested'], reverse=True)
@@ -232,7 +248,7 @@ def main():
     for b in sorted(index, key=lambda b: b['serial']):
         steps = ', '.join(s.replace('Testing ', '') for s in b['fail_steps']) or '–'
         lines.append(f"| [{b['serial']}]({b['serial']}/) | r{b['latest']} | {b['verdict']} | {b['attempts']} | "
-                     f"{b['tested'][:10]} | {md_escape(steps)} |")
+                     f"{eastern(b['tested'])} | {md_escape(steps)} |")
     open(os.path.join(args.out, 'README.md'), 'w').write('\n'.join(lines) + '\n')
 
     if args.tidy:
