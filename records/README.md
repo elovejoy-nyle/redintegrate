@@ -1,6 +1,6 @@
 # HPC board records
 
-23 boards · 17 passing · 6 failing on their latest attempt. [Searchable view with board diagrams](https://elovejoy-nyle.github.io/redintegrate/records/).
+24 boards · 18 passing · 6 failing on their latest attempt. [Searchable view with board diagrams](https://elovejoy-nyle.github.io/redintegrate/records/).
 
 | Board | Latest | Verdict | Attempts | Tested | Failing steps |
 |---|---|---|---|---|---|
@@ -27,3 +27,4 @@
 | [NYL-000021](NYL-000021/) | r1 | PASS | 1 | 2026-12-03 11:38 | – |
 | [NYL-000022](NYL-000022/) | r1 | PASS | 1 | 2026-12-03 11:44 | – |
 | [NYL-000023](NYL-000023/) | r1 | PASS | 1 | 2026-12-03 11:51 | – |
+| [NYL-000024](NYL-000024/) | r1 | PASS | 1 | 2026-12-10 16:47 | – |
