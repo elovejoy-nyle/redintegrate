@@ -34,7 +34,7 @@ button{font:inherit;color:inherit}
 </style>
 <header class="top">
   <h1>HPC board test map</h1>
-  <p>Hover a test to zoom to its parts. Click to pin it. Click a part on the board to list the tests that use it.</p>
+  <p>Hover a test to zoom to its parts. Click to pin it. Click a part on the board to list the tests that use it. <a href="records/">Board records →</a></p>
 </header>
 
 <main class="wrap">
@@ -308,7 +308,7 @@ svg.addEventListener('wheel', e => {
 }, {passive: false});
 
 const fetchJson = url => fetch(url).then(r => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); });
-Promise.all([fetchJson('board.json'), fetchJson('map.json')]).then(([b, m]) => {
+Promise.all([fetchJson('viewer/board.json'), fetchJson('viewer/map.json')]).then(([b, m]) => {
   B = b; MAP = m;
   for (const f of B.fps) fpBy[f.r] = f;
   for (const side of ['F', 'B']) for (const t of B.tracks[side]) { if (!tracksByNet.has(t[5])) tracksByNet.set(t[5], []); tracksByNet.get(t[5]).push(t); }
