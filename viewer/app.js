@@ -104,17 +104,17 @@ function makeBoard(host, B) {
   for (const v of B.vias) { if (!viasBy.has(v[3])) viasBy.set(v[3], []); viasBy.get(v[3]).push(v); }
 
   const g = el('g', {});
-  g.appendChild(el('rect', {x: BOX[0], y: BOX[1], width: BOX[2], height: BOX[3], rx: 1.5, fill: '#1a1b1e'}));
+  g.appendChild(el('rect', {x: BOX[0], y: BOX[1], width: BOX[2], height: BOX[3], rx: 1.5, fill: '#0f5238'}));
   for (const side of ['B', 'F']) {
     const byW = {};
     for (const t of B.tracks[side]) (byW[t[4]] ||= []).push(`M${t[0]} ${t[1]}L${t[2]} ${t[3]}`);
-    for (const w in byW) g.appendChild(el('path', {d: byW[w].join(''), stroke: side === 'F' ? '#34363b' : '#26282c', 'stroke-width': w, 'stroke-linecap': 'round', fill: 'none'}));
+    for (const w in byW) g.appendChild(el('path', {d: byW[w].join(''), stroke: side === 'F' ? '#2f8a5e' : '#1d6646', 'stroke-width': w, 'stroke-linecap': 'round', fill: 'none'}));
   }
-  g.appendChild(el('path', {d: B.vias.map(v => `M${f2(v[0] - v[2] / 2)} ${v[1]}a${v[2] / 2} ${v[2] / 2} 0 1 0 ${v[2]} 0a${v[2] / 2} ${v[2] / 2} 0 1 0 ${-v[2]} 0Z`).join(''), fill: '#8f7a46'}));
+  g.appendChild(el('path', {d: B.vias.map(v => `M${f2(v[0] - v[2] / 2)} ${v[1]}a${v[2] / 2} ${v[2] / 2} 0 1 0 ${v[2]} 0a${v[2] / 2} ${v[2] / 2} 0 1 0 ${-v[2]} 0Z`).join(''), fill: '#c9a24a'}));
   const pads = [], silk = [];
   for (const f of B.fps) { for (const p of f.p) pads.push(padPath(p)); for (const s of f.k) silk.push(`M${s[0]} ${s[1]}L${s[2]} ${s[3]}`); }
-  g.appendChild(el('path', {d: silk.join(''), stroke: '#f2f2f2', 'stroke-width': .15, fill: 'none', opacity: .55}));
-  g.appendChild(el('path', {d: pads.join(''), fill: '#b8994f'}));
+  g.appendChild(el('path', {d: silk.join(''), stroke: '#e9efe9', 'stroke-width': .15, fill: 'none', opacity: .7}));
+  g.appendChild(el('path', {d: pads.join(''), fill: '#d6ad55'}));
   const hl = el('g', {}), hit = el('g', {}), labels = el('g', {'font-family': 'JetBrains Mono, monospace', 'font-weight': 500});
   for (const f of B.fps) { const [x0, y0, x1, y1] = f.b; hit.appendChild(el('rect', {x: x0, y: y0, width: f2(x1 - x0), height: f2(y1 - y0), fill: 'transparent', 'data-r': f.r})); }
   svg.append(g, hl, hit, labels);
@@ -136,11 +136,13 @@ function makeBoard(host, B) {
   };
 
   // paths: [{parts:{ref:role}, nets:[], pin:[ref,pad]|null, color}]
+  let lastPaths = [];
   function show(paths) {
+    lastPaths = paths;
     hl.replaceChildren(); labels.replaceChildren();
     paths = paths.filter(p => Object.keys(p.parts).length);
     if (!paths.length) { zoomTo(BOX); return; }
-    hl.appendChild(el('rect', {x: BOX[0] - 50, y: BOX[1] - 50, width: BOX[2] + 100, height: BOX[3] + 100, fill: '#000', opacity: .6}));
+    hl.appendChild(el('rect', {x: BOX[0] - 2000, y: BOX[1] - 2000, width: BOX[2] + 4000, height: BOX[3] + 4000, fill: '#04130d', opacity: .3}));   // dims the rest of the board; lower = lighter
     let bb = [1e9, 1e9, -1e9, -1e9];
     const partColor = {}, pins = [];
     for (const p of paths) {
@@ -203,6 +205,13 @@ function makeBoard(host, B) {
     const [x, y] = toSvg(e.clientX, e.clientY), k = Math.exp(e.deltaY * .0015);
     const w = Math.min(Math.max(view[2] * k, 8), BOX[2] * 1.6), h = w * view[3] / view[2];
     setView([x - (x - view[0]) * w / view[2], y - (y - view[1]) * h / view[3], w, h]); }, {passive: false});
+  // Expand: board fills the window; Esc or the button closes it.
+  const exp = host.querySelector('.expand');
+  const setBig = on => { host.classList.toggle('big', on); document.body.classList.toggle('board-big', on);
+    if (exp) { exp.textContent = on ? 'Close' : 'Expand'; exp.setAttribute('aria-pressed', on); }
+    requestAnimationFrame(() => show(lastPaths)); };
+  exp?.addEventListener('click', () => setBig(!host.classList.contains('big')));
+  addEventListener('keydown', e => { if (e.key === 'Escape' && host.classList.contains('big')) setBig(false); });
   return {show, fpBy};
 }
 
@@ -220,7 +229,7 @@ function boardPage(sum, B, MAP) {
     <div class="diag" id="diag"></div>
     <div class="work">
       <section class="stage" aria-label="Board">
-        <div class="board" id="board"><div class="tools"><button type="button" id="all">All failures</button></div><div class="tip"></div></div>
+        <div class="board" id="board"><div class="tools"><button type="button" id="all">All failures</button><button type="button" class="expand" aria-pressed="false">Expand</button></div><div class="tip"></div></div>
         <div class="legend"><span><i style="background:${RED}"></i>Failing parts and traces</span><span><i style="background:${BLUE}"></i>Passing channel (on hover)</span><span><i style="background:#fff;border:1px solid var(--line)"></i>Connector pin</span></div>
         <div class="detail" id="detail" aria-live="polite"></div>
       </section>
