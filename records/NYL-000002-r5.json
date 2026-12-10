@@ -1,0 +1,22 @@
+{
+  "serial": "NYL-000002",
+  "attempt": 5,
+  "verdict": "FAIL",
+  "mac_control": "20:e7:c8:f4:e8:d0",
+  "mac_iot": "20:e7:c8:f4:e8:c8",
+  "firmware_release": "v2.0.20",
+  "control_fw": "unknown",
+  "iot_fw": "unknown",
+  "started_utc": "2026-12-08T21:12:08Z",
+  "finished_utc": "2026-12-08T21:17:13Z",
+  "steps": [
+    { "name": "Connecting to DUT", "passed": false, "measured": "", "expected": "", "detail": "no link to DUT (LAN8720/iot?)" },
+    { "name": "Entering test mode", "passed": false, "measured": "", "expected": "", "detail": "failed to enter test mode" },
+    { "name": "Testing NTCs", "passed": false, "measured": "0/13 ok", "expected": "", "detail": "0/13 ok; fails: discharge_temp ambient_temp condenser_lwt tank_warm_temp condenser_ewt liquid_line_temp unused suction_temp evaporator_lwt tank_cold_temp evaporator_ewt evaporator_temp res_temp " },
+    { "name": "Testing pressure/flow analog", "passed": false, "measured": "0/5 ok", "expected": "", "detail": "0/5 ok; fails: discharge_pressure suction_pressure valve_fb condenser_flow evaporator_flow " },
+    { "name": "Testing 0-10V analog output", "passed": false, "measured": "0/3 ok", "expected": "", "detail": "0/3 ok; fails: /dac/voltage_setpoint@2V /dac/voltage_setpoint@5V /dac/voltage_setpoint@8V " },
+    { "name": "Testing digital inputs", "passed": false, "measured": "0/10 ok", "expected": "", "detail": "0/10 ok; fails: oil_switch comp_fb fan_fb blow_fb boost_fb aots comp_mpm comp_ovld res_di_2 res_dig1 " },
+    { "name": "Testing relays (load confirm)", "passed": false, "measured": "0/11 relays confirmed", "expected": "", "detail": "0/11 relays confirmed; FAILED: comp cond_pump evap_heat comp_heat_aux cond_heat_aux solenoid_valve res_d01 res_d02 res_d03 fan_pump_evap res_d04 ; dummy-load current: comp=0 cond_pump=0 evap_heat=0 comp_heat_aux=0 cond_heat_aux=0 solenoid_valve=0 res_d01=0 res_d02=0 res_d03=0 fan_pump_evap=0 res_d04=0 " },
+    { "name": "Teardown", "passed": true, "measured": "", "expected": "", "detail": "outputs off, faults cleared, control loop left OFF (rig rule)" }
+  ]
+}

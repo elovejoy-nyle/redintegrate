@@ -1,0 +1,22 @@
+{
+  "serial": "NYL-000001",
+  "attempt": 24,
+  "verdict": "FAIL",
+  "mac_control": "20:e7:c8:f4:e8:c0",
+  "mac_iot": "20:e7:c8:f4:e8:dc",
+  "firmware_release": "v2.0.20",
+  "control_fw": "2.0.20",
+  "iot_fw": "not reported",
+  "started_utc": "2026-12-09T20:53:22Z",
+  "finished_utc": "2026-12-09T20:54:25Z",
+  "steps": [
+    { "name": "Connecting to DUT", "passed": true, "measured": "", "expected": "", "detail": "connected 192.168.0.2" },
+    { "name": "Entering test mode", "passed": true, "measured": "", "expected": "", "detail": "state machine disabled; debug_disable_fan_check absent on this firmware (a fan trip may fire, readings unaffected)" },
+    { "name": "Testing NTCs", "passed": false, "measured": "0/13 ok", "expected": "", "detail": "0/13 ok; fails: discharge_temp ambient_temp condenser_lwt tank_warm_temp condenser_ewt liquid_line_temp unused suction_temp evaporator_lwt tank_cold_temp evaporator_ewt evaporator_temp res_temp " },
+    { "name": "Testing pressure/flow analog", "passed": false, "measured": "3/5 ok", "expected": "", "detail": "3/5 ok; fails: suction_pressure valve_fb " },
+    { "name": "Testing 0-10V analog output", "passed": false, "measured": "1/3 ok", "expected": "", "detail": "1/3 ok; fails: /dac/voltage_setpoint@2V /dac/voltage_setpoint@8V " },
+    { "name": "Testing digital inputs", "passed": true, "measured": "10/10 ok", "expected": "", "detail": "10/10 ok" },
+    { "name": "Testing relays (load confirm)", "passed": true, "measured": "11/11 relays confirmed", "expected": "", "detail": "11/11 relays confirmed; dummy-load current: comp=804 cond_pump=809 evap_heat=804 comp_heat_aux=810 cond_heat_aux=808 solenoid_valve=805 res_d01=798 res_d02=811 res_d03=803 fan_pump_evap=805 res_d04=807 " },
+    { "name": "Teardown", "passed": true, "measured": "", "expected": "", "detail": "outputs off, faults cleared, control loop left OFF (rig rule)" }
+  ]
+}

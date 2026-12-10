@@ -1,0 +1,21 @@
+{
+  "serial": "NYL-000003",
+  "attempt": 7,
+  "verdict": "FAIL",
+  "mac_control": "d4:8c:49:cb:0c:c8",
+  "mac_iot": "d4:8c:49:cb:20:b8",
+  "control_fw": "131076",
+  "iot_fw": "0",
+  "started_utc": "2026-08-24T17:56:14Z",
+  "finished_utc": "2026-08-24T17:57:08Z",
+  "steps": [
+    { "name": "Connecting to DUT", "passed": true, "measured": "", "expected": "", "detail": "connected 192.168.0.2" },
+    { "name": "Entering test mode", "passed": true, "measured": "", "expected": "", "detail": "state machine disabled" },
+    { "name": "Testing NTCs", "passed": true, "measured": "13/13 ok", "expected": "", "detail": "13/13 ok" },
+    { "name": "Testing pressure/flow analog", "passed": true, "measured": "5/5 ok", "expected": "", "detail": "5/5 ok" },
+    { "name": "Testing 0-10V analog output", "passed": false, "measured": "0/3 ok", "expected": "", "detail": "0/3 ok; fails: /dac/voltage_setpoint@2V /dac/voltage_setpoint@5V /dac/voltage_setpoint@8V " },
+    { "name": "Testing digital inputs", "passed": true, "measured": "10/10 ok", "expected": "", "detail": "10/10 ok" },
+    { "name": "Testing relays (load confirm)", "passed": true, "measured": "11/11 relays confirmed", "expected": "", "detail": "11/11 relays confirmed; dummy-load current: comp=782 cond_pump=774 evap_heat=775 comp_heat_aux=780 cond_heat_aux=778 solenoid_valve=776 res_d01=779 res_d02=773 res_d03=777 fan_pump_evap=776 res_d04=787 " },
+    { "name": "Teardown", "passed": true, "measured": "", "expected": "", "detail": "outputs off, faults cleared, control loop left OFF (rig rule)" }
+  ]
+}
