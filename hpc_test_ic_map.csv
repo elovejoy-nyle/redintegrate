@@ -1,0 +1,45 @@
+test_step,channel,board_connector,ics,key_parts,power_ic,notes
+Connecting to DUT,network link,Ethernet jack J16,U15 (LAN8720A),R7 (RMII ref clock U15 to IoT ESP32),U19 (3.3V),No link = check U15 and R7 first
+Entering test mode,firmware variables,-,none,-,-,Firmware only - no hardware in path
+Testing NTCs,discharge_temp,J25.P8,U7 (mux1 I0); U8 (mux select),R201 9.1K pull-up / R204 2K,U19 (3.3V),U7 is shared with U1/U2 outputs - a stuck U1/U2 output can pull all NTCs cold
+Testing NTCs,ambient_temp,J25.P12,U7 (mux1 I1); U8 (mux select),R203 / R206,U19 (3.3V),Shared U7
+Testing NTCs,condenser_lwt,J25.P11,U7 (mux1 I2); U8 (mux select),R202 / R205,U19 (3.3V),Shared U7
+Testing NTCs,tank_warm_temp,J26.P3,U7 (mux1 I3); U8 (mux select),R207 / R208,U19 (3.3V),Shared U7
+Testing NTCs,condenser_ewt,J25.P9,U7 (mux1 I4); U8 (mux select),R209 / R212,U19 (3.3V),Shared U7
+Testing NTCs,liquid_line_temp,J25.P13,U7 (mux1 I5); U8 (mux select),R210 / R213,U19 (3.3V),Shared U7
+Testing NTCs,unused,J26.P5,U7 (mux1 I6); U8 (mux select),R211 / R214,U19 (3.3V),Shared U7
+Testing NTCs,suction_temp,J25.P10,U7 (mux1 I7); U8 (mux select),R215 / R218,U19 (3.3V),Shared U7
+Testing NTCs,evaporator_lwt,J25.P14,U7 (mux1 I8); U8 (mux select),R216 / R219,U19 (3.3V),Shared U7
+Testing NTCs,tank_cold_temp,J26.P1,U7 (mux1 I9); U8 (mux select),R217 / R220,U19 (3.3V),Shared U7
+Testing NTCs,evaporator_ewt,J30.P2,U7 (mux1 I10); U8 (mux select),R4 / R10,U19 (3.3V),Shared U7
+Testing NTCs,evaporator_temp,J31.P2,U7 (mux1 I11); U8 (mux select),R2 / R8,U19 (3.3V),Shared U7
+Testing NTCs,res_temp,J32.P2,U7 (mux1 I12); U8 (mux select),R1 100K pull-up / R5,U19 (3.3V),Shared U7; 100K pull-up is the weakest input so it fails first
+Testing pressure/flow analog,discharge_pressure,J4.P2,U1 (section A pins 1-3); U7 (mux1 I13); U8 (mux select),R13 R14 R19 R22,U21 (12V); U19 (3.3V),Op-amp output goes straight into 3.3V mux - no clamp
+Testing pressure/flow analog,suction_pressure,J4.P4,U1 (section B pins 5-7); U7 (mux1 I14); U8 (mux select),R38 R39 R41 R43,U21 (12V); U19 (3.3V),Same U1 package as discharge_pressure
+Testing pressure/flow analog,valve_fb,J4.P8,U2 (section A pins 1-3); U7 (mux1 I15); U8 (mux select),R15 R16 R20 R23,U21 (12V); U19 (3.3V),Same U2 package as the 0-10V output
+Testing pressure/flow analog,condenser_flow,J3.P1,U3 (section B pin 7); U11 (mux2 I0); U8 (mux select),-,U21 (12V); U19 (3.3V),Different mux (U11) from the NTCs
+Testing pressure/flow analog,evaporator_flow,J3.P5,U3 (section A pin 1); U11 (mux2 I1); U8 (mux select),-,U21 (12V); U19 (3.3V),Different mux (U11) from the NTCs
+Testing 0-10V analog output,/dac/voltage_setpoint @ 2/5/8V,J1.P1,U2 (section B pins 5-7),R27 (input) R30 R37 (gain 4.3x) R44 0R (output),U21 (12V),Same U2 package as valve_fb; DAC from control ESP32 GPIO25
+Testing digital inputs,oil_switch,J2.P14,U11 (mux2 I4); U8 (mux select),Q7,U19 (3.3V),
+Testing digital inputs,comp_fb,J2.P12,U11 (mux2 I5); U8 (mux select),Q10,U19 (3.3V),
+Testing digital inputs,fan_fb,J2.P15,U11 (mux2 I8); U8 (mux select),Q13,U19 (3.3V),
+Testing digital inputs,blow_fb,J2.P13,U11 (mux2 I6); U8 (mux select),Q9,U19 (3.3V),
+Testing digital inputs,boost_fb,J11.P3,U11 (mux2 I10); U8 (mux select),Q14,U19 (3.3V),
+Testing digital inputs,aots,J2.P9 (likely),U11 (mux2 I2); U8 (mux select),Q6,U19 (3.3V),By elimination this is the /CONTROL/ESTOP net - confirm on the board
+Testing digital inputs,comp_mpm,J2.P16,U11 (mux2 I9); U8 (mux select),Q12,U19 (3.3V),
+Testing digital inputs,comp_ovld,J11.P1,U11 (mux2 I7); U8 (mux select),Q11,U19 (3.3V),
+Testing digital inputs,res_di_2,J2.P10,U11 (mux2 I3); U8 (mux select),Q5,U19 (3.3V),
+Testing digital inputs,res_dig1,J11.P4,U11 (mux2 I11); U8 (mux select),Q8,U19 (3.3V),
+Testing relays (load confirm),comp,J12.P12,U13 (I/O expander),K9; Q17 Q19 Q20 Q31 (comp + comp_sfty),U21 (12V); U19 (3.3V),Needs comp AND comp_sfty; also used by the setup dummy-load check
+Testing relays (load confirm),cond_pump,J12.P6,U13 (I/O expander),K7; Q29,U21 (12V); U19 (3.3V),
+Testing relays (load confirm),evap_heat,J9.P6,U13 (I/O expander),K5; Q22 Q23 Q24 Q26 (evap_heat + evap_heat_sfty),U21 (12V); U19 (3.3V),
+Testing relays (load confirm),comp_heat_aux,J9.P10,U13 (I/O expander),K4; Q21; Q25 Q27 (shared safety),U21 (12V); U19 (3.3V),K1 K2 K4 coils share the Q27 safety switch - all three fail together if it fails
+Testing relays (load confirm),cond_heat_aux,J9.P4,U13 (I/O expander),K1; Q16; Q25 Q27 (shared safety),U21 (12V); U19 (3.3V),Shared Q27 safety switch
+Testing relays (load confirm),solenoid_valve,J12.P10,U13 (I/O expander),K6; Q28,U21 (12V); U19 (3.3V),
+Testing relays (load confirm),res_d01,J9.P8,U13 (I/O expander),K2; Q18; Q25 Q27 (shared safety),U21 (12V); U19 (3.3V),Shared Q27 safety switch
+Testing relays (load confirm),res_d02,no connector found,U13 (I/O expander),K10; Q32,U21 (12V); U19 (3.3V),K10 output net has no connector pin in the netlist - check
+Testing relays (load confirm),res_d03,J9.P2,U13 (I/O expander),K3; Q15,U21 (12V); U19 (3.3V),
+Testing relays (load confirm),res_d04,J12.P2,U13 (I/O expander),K8; Q30,U21 (12V); U19 (3.3V),
+Testing relays (load confirm),fan_pump_evap,J12.P8,U13 (I/O expander),K11; Q33,U21 (12V); U19 (3.3V),
+EEV (in config; not in current runs),EEV1 / setpoint0,J13,U9 (DRV8811); U8 (enable/step),-,U21 (12V),
+EEV (in config; not in current runs),EEV2 / setpoint1,J14,U10 (DRV8811); U8 (enable/step),-,U21 (12V),
