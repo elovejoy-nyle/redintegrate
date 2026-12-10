@@ -1,0 +1,52 @@
+# Pulls new test records from the private hpc-eol-ledger, sorts them into one
+# folder per board under records/, and rebuilds the board pages and indexes.
+# Only adds or updates files; nothing already in records/NYL-*/ is deleted.
+name: Sync test records
+
+on:
+  schedule:
+    - cron: '17 * * * *'   # hourly, at :17
+  workflow_dispatch:        # "Run workflow" button on the Actions tab
+
+permissions:
+  contents: write
+
+concurrency: sync-records
+
+env:
+  SITE: https://elovejoy-nyle.github.io/redintegrate
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out this repo
+        uses: actions/checkout@v4
+
+      - name: Check out the ledger (private)
+        uses: actions/checkout@v4
+        with:
+          repository: mitchsowa/hpc-eol-ledger
+          path: _ledger
+          ssh-key: ${{ secrets.LEDGER_DEPLOY_KEY }}
+          # Using a personal access token instead of a deploy key? Delete the
+          # ssh-key line above and use:
+          # token: ${{ secrets.LEDGER_TOKEN }}
+
+      - name: Sort records into board folders and rebuild pages
+        run: |
+          python3 tools/build_records.py _ledger/records records \
+            --out records --map viewer/map.json --site "$SITE" --tidy
+          rm -rf _ledger
+
+      - name: Commit and push if anything changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898341+github-actions[bot]@users.noreply.github.com"
+          git add records
+          if git diff --cached --quiet; then
+            echo "No new records"
+            exit 0
+          fi
+          git commit -m "Sync records: $(git diff --cached --name-only -- 'records/*/md/*' 'records/*/json/*' | wc -l) new or updated reports"
+          git push
