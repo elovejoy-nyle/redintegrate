@@ -34,7 +34,7 @@ button{font:inherit;color:inherit}
 </style>
 <header class="top">
   <h1>HPC board test map</h1>
-  <p>Hover a test to zoom to its parts. Click to pin it. Click a part on the board to list the tests that use it. <a href="records/">Board records →</a></p>
+  <p>Hover a test to zoom to its parts. Click to pin it. Search any part, connector pin or test point to find it on the board. <a href="records/">Board records →</a></p>
 </header>
 
 <main class="wrap">
@@ -90,7 +90,7 @@ button{font:inherit;color:inherit}
 .filter button{border:0;background:none;color:var(--hi);cursor:pointer;padding:6px 4px;min-height:36px}
 </style>
 <aside class="side">
-  <input class="search" id="q" type="search" placeholder="Search a channel or part, e.g. U7, valve_fb, J25" aria-label="Search tests and parts">
+  <input class="search" id="q" type="search" placeholder="Find a test or part: valve_fb, U7, J1, J25.P8, TP205" aria-label="Search tests and parts">
   <div class="filter" id="filter" hidden></div>
   <div class="card" id="guide"><h3>Failing together? Check</h3></div>
   <div id="list"></div>
@@ -117,7 +117,7 @@ const qEl = document.getElementById('q'), filterEl = document.getElementById('fi
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const NS = 'http://www.w3.org/2000/svg';
 let B, MAP, fpBy = {}, tracksByNet = new Map(), viasByNet = new Map();
-let view = BOX.slice(), anim = 0, pinned = null, partFilter = null, hlLayer, labelLayer;
+let view = BOX.slice(), anim = 0, pinned = null, partFilter = null, lookupSel = null, hlLayer, labelLayer;
 
 const rot = (x, y, deg) => { const a = -deg * Math.PI / 180; return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]; };
 const f2 = v => Math.round(v * 100) / 100;
@@ -153,9 +153,9 @@ function drawBoard() {
 }
 
 function setView(v) { view = v; svg.setAttribute('viewBox', v.map(f2).join(' ')); labelLayer.setAttribute('font-size', f2(Math.max(v[2] / 70, .9))); }
-function fit(b) {
+function fit(b, minW = 18, minH = 12) {
   const r = boardEl.clientWidth / Math.max(boardEl.clientHeight, 1);
-  let [x0, y0, x1, y1] = b, w = Math.max(x1 - x0, 18), h = Math.max(y1 - y0, 12);
+  let [x0, y0, x1, y1] = b, w = Math.max(x1 - x0, minW), h = Math.max(y1 - y0, minH);
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; w *= 1.35; h *= 1.35;
   if (w / h < r) w = h * r; else h = w / r;
   return [cx - w / 2, cy - h / 2, w, h];
@@ -227,13 +227,20 @@ function placeLabels(sel, fs) {
 }
 
 function show(sel) {
-  const bb = highlight(sel), target = bb ? fit(bb) : BOX;
+  const bb = highlight(sel), target = bb ? (sel.look ? fit(bb, 60, 36) : fit(bb)) : BOX;   // a searched part gets surrounding context
   if (bb) placeLabels(sel, Math.max(target[2] / 70, .9));
   zoomTo(target);
   renderInfo(sel);
 }
 function renderInfo(sel) {
   if (!sel) { infoEl.innerHTML = `<h2>Pick a test</h2><p class="sub">${MAP.length} checks traced from the V1.4 layout. The highlight shows the connector pin, the ICs and key parts in its path, and the copper that joins them.</p>`; return; }
+  if (sel.look) {
+    const f = fpBy[sel.look], tests = testsFor(sel);
+    infoEl.innerHTML = `<h2><span class="ref">${esc(sel.look + (sel.pin ? '.P' + sel.pin[1] : ''))}</span></h2><p class="sub">${esc(f.v)} · ${f.p.length} pad${f.p.length === 1 ? '' : 's'}</p><dl>
+      ${sel.netNames.length ? `<dt>Net${sel.netNames.length > 1 ? 's' : ''}</dt><dd class="ref">${esc(sel.netNames.join(', '))}</dd>` : ''}
+      <dt>Tests</dt><dd>${tests.length ? esc(tests.map(t => t.ch).join(', ')) : 'Not used by any tester check'}</dd></dl>`;
+    return;
+  }
   if (sel.group) { infoEl.innerHTML = `<h2>Everything through <span class="ref">${esc(sel.group)}</span></h2><p class="sub">${esc(fpBy[sel.group]?.v || '')} · used by ${sel.count} test${sel.count === 1 ? '' : 's'}</p>`; return; }
   infoEl.innerHTML = `<h2>${esc(sel.ch)}</h2><p class="sub">${esc(sel.step)}</p><dl>
     <dt>Connector</dt><dd class="ref">${esc(sel.conn)}</dd>
@@ -242,6 +249,24 @@ function renderInfo(sel) {
     ${sel.pwr && sel.pwr !== '-' ? `<dt>Power</dt><dd>${esc(sel.pwr)}</dd>` : ''}</dl>
     ${sel.note ? `<p class="note">${esc(sel.note)}</p>` : ''}`;
 }
+// Search by part: "J1", "TP205", "U7", or a pin "J25.P8" / "J25.8".
+const isPower = n => /^(GND|[+-]\d|\+|-)/.test(B.nets[n] || '') || !(B.nets[n] || '');
+function lookup(q) {
+  const m = q.trim().toUpperCase().match(/^([A-Z]+\d+)(?:\.P?([A-Z0-9]+))?$/);
+  if (!m || !fpBy[m[1]]) return null;
+  const ref = m[1], f = fpBy[ref], pad = m[2] && f.p.find(p => p[0].toUpperCase() === m[2]) ? m[2] : null;
+  const role = ref.startsWith('J') ? 'conn' : ref.startsWith('U') ? 'ic' : 'key';
+  let nets = [];
+  if (pad) nets = f.p.filter(p => p[0].toUpperCase() === pad).map(p => p[7]);
+  else if (f.p.length <= 4) nets = f.p.map(p => p[7]);        // test points, resistors, small parts: show their copper
+  nets = [...new Set(nets)].filter(n => n && !isPower(n));
+  const realPad = pad ? f.p.find(p => p[0].toUpperCase() === pad)[0] : null;
+  return {look: ref, pin: realPad ? [ref, realPad] : null, parts: {[ref]: role}, nets,
+          netNames: [...new Set((pad ? f.p.filter(p => p[0] === realPad) : f.p.length <= 4 ? f.p : []).map(p => B.nets[p[7]]).filter(Boolean))]};
+}
+// A test uses the part if the part is in its path, or (for a pin, test point or small part) if they share copper.
+const testsFor = sel => MAP.filter(m => sel.nets.some(n => m.nets.includes(n)) ||
+  (sel.pin ? !!(m.pin && m.pin[0] === sel.pin[0] && m.pin[1] === sel.pin[1]) : !!m.parts[sel.look]));
 function groupSel(ref) {
   const hits = MAP.filter(m => m.parts[ref]);
   const parts = {}, nets = new Set();
@@ -252,17 +277,18 @@ function groupSel(ref) {
 
 function renderList() {
   const q = qEl.value.trim().toLowerCase();
+  const hitSet = lookupSel ? new Set(testsFor(lookupSel)) : null;
   const rows = MAP.map((m, i) => ({m, i})).filter(({m}) =>
-    (!partFilter || m.parts[partFilter]) &&
-    (!q || (m.ch + ' ' + m.step + ' ' + m.conn + ' ' + m.ics + ' ' + m.key + ' ' + Object.keys(m.parts).join(' ')).toLowerCase().includes(q)));
+    (!partFilter || m.parts[partFilter]) && (!hitSet || hitSet.has(m)) &&
+    (hitSet || !q || (m.ch + ' ' + m.step + ' ' + m.conn + ' ' + m.ics + ' ' + m.key + ' ' + Object.keys(m.parts).join(' ')).toLowerCase().includes(q)));
   const steps = [...new Set(rows.map(r => r.m.step))];
   listEl.innerHTML = rows.length ? steps.map(s => `<div class="card" style="margin-bottom:12px"><h3>${esc(s)}</h3>${rows.filter(r => r.m.step === s).map(({m, i}) =>
     `<button class="item${pinned === i ? ' on' : ''}" type="button" data-i="${i}"><b>${esc(m.ch)}</b><span class="c ref">${esc(m.conn)}</span><span class="i">${esc(m.ics)}</span></button>`).join('')}</div>`).join('')
-    : `<div class="card"><p class="empty">No test matches that. Try a part number like U7 or a channel name.</p></div>`;
+    : `<div class="card"><p class="empty">${lookupSel ? `No tester check uses ${esc(lookupSel.look + (lookupSel.pin ? '.P' + lookupSel.pin[1] : ''))}. It's highlighted on the board.` : 'No test or part matches that. Try a part like U7, J25.P8 or TP205, or a channel name.'}</p></div>`;
   filterEl.hidden = !partFilter;
   if (partFilter) filterEl.innerHTML = `Tests using <span class="ref">${esc(partFilter)}</span> <button type="button" id="clearf">Show all</button>`;
 }
-function restore() { show(pinned === null ? (partFilter ? groupSel(partFilter) : null) : MAP[pinned]); }
+function restore() { show(pinned !== null ? MAP[pinned] : lookupSel || (partFilter ? groupSel(partFilter) : null)); }
 
 listEl.addEventListener('mouseover', e => { const b = e.target.closest('.item'); if (b) show(MAP[+b.dataset.i]); });
 listEl.addEventListener('focusin', e => { const b = e.target.closest('.item'); if (b) show(MAP[+b.dataset.i]); });
@@ -274,8 +300,8 @@ guideEl.addEventListener('focusin', e => { const b = e.target.closest('.item'); 
 guideEl.addEventListener('mouseleave', restore);
 guideEl.addEventListener('click', e => { const b = e.target.closest('.item'); if (b) { partFilter = b.dataset.r; pinned = null; renderList(); restore(); toBoard(); } });
 filterEl.addEventListener('click', e => { if (e.target.id === 'clearf') { partFilter = null; renderList(); restore(); } });
-qEl.addEventListener('input', renderList);
-document.getElementById('reset').addEventListener('click', () => { pinned = null; partFilter = null; qEl.value = ''; renderList(); show(null); });
+qEl.addEventListener('input', () => { const had = lookupSel; lookupSel = lookup(qEl.value); if (lookupSel) pinned = null; renderList(); if (lookupSel || had) restore(); });
+document.getElementById('reset').addEventListener('click', () => { pinned = null; partFilter = null; lookupSel = null; qEl.value = ''; renderList(); show(null); });
 
 // Board: part tooltip, click a part to filter, wheel zoom, drag pan.
 const toSvg = (cx, cy) => { const r = svg.getBoundingClientRect(), s = Math.max(view[2] / r.width, view[3] / r.height);
