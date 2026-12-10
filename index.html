@@ -180,7 +180,7 @@ function highlight(sel) {
     for (const t of tracksByNet.get(n) || []) nd.push(`M${t[0]} ${t[1]}L${t[2]} ${t[3]}`);
     for (const v of viasByNet.get(n) || []) vd.push(`M${f2(v[0] - .5)} ${v[1]}a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0Z`);
   }
-  hlLayer.appendChild(el('path', {d: nd.join(''), stroke: 'var(--net)', 'stroke-width': .9, 'stroke-linecap': 'round', fill: 'none', opacity: .95}));
+  hlLayer.appendChild(el('path', {d: nd.join(''), stroke: 'var(--net)', 'stroke-width': .6, 'stroke-linecap': 'round', fill: 'none', opacity: .95}));
   hlLayer.appendChild(el('path', {d: vd.join(''), fill: 'var(--net)'}));
   let bb = [1e9, 1e9, -1e9, -1e9];
   const grow = b => { bb = [Math.min(bb[0], b[0]), Math.min(bb[1], b[1]), Math.max(bb[2], b[2]), Math.max(bb[3], b[3])]; };
