@@ -4,7 +4,7 @@
 
 | Board | Latest | Verdict | Attempts | Tested | Failing steps |
 |---|---|---|---|---|---|
-| [NYL-000001](NYL-000001/) | r26 | FAIL | 26 | 2026-12-09 16:10 | NTCs, pressure/flow analog, 0-10V analog output |
+| [NYL-000001](NYL-000001/) | r27 | FAIL | 27 | 2026-12-10 14:03 | NTCs, pressure/flow analog, 0-10V analog output |
 | [NYL-000002](NYL-000002/) | r5 | FAIL | 5 | 2026-12-08 16:12 | Connecting to DUT, Entering test mode, NTCs, pressure/flow analog, 0-10V analog output, digital inputs, relays (load confirm) |
 | [NYL-000003](NYL-000003/) | r7 | FAIL | 7 | 2026-08-24 13:56 | 0-10V analog output |
 | [NYL-000004](NYL-000004/) | r8 | FAIL | 8 | 2026-12-03 13:35 | pressure/flow analog |

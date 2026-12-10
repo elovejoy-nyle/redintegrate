@@ -1,6 +1,6 @@
 # NYL-000001
 
-**Latest: attempt 26 — FAIL** · tested 2026-12-09 16:10 · control FW 2.0.20 · 26 attempts
+**Latest: attempt 27 — FAIL** · tested 2026-12-10 14:03 · control FW 2.0.20 · 27 attempts
 
 [Open the board view](https://elovejoy-nyle.github.io/redintegrate/records/NYL-000001/) to see the failing parts on the PCB.
 
@@ -8,27 +8,28 @@
 
 | Channel | Measured | Expected |
 |---|---|---|
-| discharge_temp | -7.98 F | 76.5 +/-4.0 |
-| ambient_temp | -18.36 F | 76.9 +/-4.0 |
-| condenser_lwt | -16.85 F | 76.7 +/-4.0 |
-| tank_warm_temp | -17.06 F | 76.9 +/-4.0 |
-| condenser_ewt | -14.77 F | 77.1 +/-4.0 |
-| liquid_line_temp | -15.23 F | 77.4 +/-4.0 |
-| unused | -13.97 F | 77.3 +/-4.0 |
-| suction_temp | -15.97 F | 76.6 +/-4.0 |
-| evaporator_lwt | -12.34 F | 77.6 +/-4.0 |
-| tank_cold_temp | -12.15 F | 77.2 +/-4.0 |
-| evaporator_ewt | -13.12 F | 77.2 +/-4.0 |
-| evaporator_temp | -17.40 F | 77.6 +/-4.0 |
+| discharge_temp | -11.83 F | 76.5 +/-4.0 |
+| ambient_temp | -18.43 F | 76.9 +/-4.0 |
+| condenser_lwt | -16.71 F | 76.7 +/-4.0 |
+| tank_warm_temp | -17.12 F | 76.9 +/-4.0 |
+| condenser_ewt | -15.17 F | 77.1 +/-4.0 |
+| liquid_line_temp | -15.37 F | 77.4 +/-4.0 |
+| unused | -13.64 F | 77.3 +/-4.0 |
+| suction_temp | -15.64 F | 76.6 +/-4.0 |
+| evaporator_lwt | -12.99 F | 77.6 +/-4.0 |
+| tank_cold_temp | -12.54 F | 77.2 +/-4.0 |
+| evaporator_ewt | -13.58 F | 77.2 +/-4.0 |
+| evaporator_temp | -18.01 F | 77.6 +/-4.0 |
 | res_temp | -21.38 F | 97.5 +/-4.0 |
-| suction_pressure | 143.99 | 64.1 +/-11.50 |
+| suction_pressure | 143.87 | 64.1 +/-11.50 |
 | valve_fb | 12.66 | 4.9 +/-0.25 |
-| /dac/voltage_setpoint @ 2/5/8V | plc 4.59 · 4.76 · 5.11 | 2 · 5 · 8 V (±10%) |
+| /dac/voltage_setpoint @ 2/5/8V | plc 4.97 · 5.00 · 5.27 | 2 · 5 · 8 V (±10%) |
 
 ## Attempts
 
 | Attempt | Verdict | Tested | Report |
 |---|---|---|---|
+| r27 | FAIL | 2026-12-10 14:03 | [NYL-000001-r27.md](md/NYL-000001-r27.md) |
 | r26 | FAIL | 2026-12-09 16:10 | [NYL-000001-r26.md](md/NYL-000001-r26.md) |
 | r25 | FAIL | 2026-12-09 16:08 | [NYL-000001-r25.md](md/NYL-000001-r25.md) |
 | r24 | FAIL | 2026-12-09 15:53 | [NYL-000001-r24.md](md/NYL-000001-r24.md) |
