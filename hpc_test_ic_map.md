@@ -113,7 +113,7 @@ All driven from U13 (I/O expander).
 | cond_heat_aux | J9.P4 | K1 | Q16 (+Q25 Q27) |
 | solenoid_valve | J12.P10 | K6 | Q28 |
 | res_d01 | J9.P8 | K2 | Q18 (+Q25 Q27) |
-| res_d02 | – | K10 | Q32 |
+| res_d02 | J12.P4 | K10 | Q32 |
 | res_d03 | J9.P2 | K3 | Q15 |
 | res_d04 | J12.P2 | K8 | Q30 |
 | fan_pump_evap | J12.P8 | K11 | Q33 |
@@ -123,7 +123,9 @@ All driven from U13 (I/O expander).
 - evap_heat needs evap_heat_sfty as well.
 - K1, K2 and K4 coils share the Q27 safety switch (driven by Q25). If it
   fails, all three relays fail together.
-- K10's output has no connector pin in the netlist.
+- res_d02 (HGBV): K10.4 → J12.P4 on a 2 mm track. The schematic labels the
+  J12.P4 side `N_120VAC_RES_DO_2_HGBV` (should be `L_`), so KiCad merges it into
+  neutral; `tools/pcb_extract.py` corrects the net (`NET_FIXES`).
 
 ## EEV (in tester config, not in current runs)
 

@@ -95,8 +95,13 @@ fault and checks the guide finds it.
   Q27/Q25 safety switch. comp needs comp + comp_sfty; evap_heat needs evap_heat_sfty.
 - Known schematic error: the J12.P4 side of the HGBV output (res_d02, K10) is labelled
   `N_120VAC_RES_DO_2_HGBV` instead of `L_120VAC_RES_DO_2_HGBV`, so KiCad merges J12.P4
-  into neutral. The copper is correct (2 mm track J12.P4 → K10.4); only KiCad-derived
-  data is wrong. Correct it in data with a net-fix step or fix the schematic and re-extract.
+  into neutral (three `N_` labels in `digitalout_1.kicad_sch`). The copper is correct
+  (2 mm track J12.P4 → K10.4, three segments on F.Cu); the layout file tags it neutral.
+  `NET_FIXES` in `tools/pcb_extract.py` moves the pad and that copper to the L net, so
+  `viewer/board.json` and everything built from it are correct; it stops with an error
+  rather than relabel real neutral copper, and does nothing once the schematic is fixed.
+  Add any further label errors there. (`build_troubleshooting.py` still has its own
+  copy, now redundant.)
 - Records carry no board revision; everything is assumed V1.4 (`BOARD_REV` in
   `build_records.py`).
 

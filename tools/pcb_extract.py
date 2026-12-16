@@ -122,6 +122,55 @@ for v in kids(pcb, 'via'):
     a = nums(kid(v, 'at')); sz = nums(kid(v, 'size'))[0]
     out['vias'].append([r2(a[0]), r2(a[1]), r2(sz), int(kid(v, 'net')[1])])
 
+# ---- known schematic label errors: the copper is right, the net names are not.
+# (ref, pad, correct net). The pad and the copper that runs from it (track
+# segments and vias, joined end to end) move to the correct net. The walk stops at
+# pads already on that net. It fails if it reaches a pad that is still on the old
+# net, so it can never relabel the rest of that net. Once the schematic is fixed
+# the pad is already on the correct net and the fix does nothing.
+NET_FIXES = [
+    # J12.P4 (res_d02 / HGBV, K10.4) is labelled N_120VAC_RES_DO_2_HGBV in
+    # digitalout_1.kicad_sch, which KiCad merges into N_120_VAC. It is the 2 mm
+    # L-side track J12.P4 -> K10.4.
+    ('J12', '4', 'L_120VAC_RES_DO_2_HGBV'),
+]
+net_id = {name: i for i, name in out['nets'].items()}
+near = lambda x1, y1, x2, y2: abs(x1 - x2) < 0.05 and abs(y1 - y2) < 0.05
+on_pad = lambda x, y, p: abs(x - p[1]) <= max(p[3], p[4]) / 2 and abs(y - p[2]) <= max(p[3], p[4]) / 2
+for ref, pad_name, name in NET_FIXES:
+    new = net_id[name]
+    pad = next(p for f in out['fps'] if f['r'] == ref for p in f['p'] if p[0] == pad_name)
+    old = pad[7]
+    if old == new:
+        continue
+    others = [(f['r'], p) for f in out['fps'] for p in f['p'] if p is not pad and p[7] in (old, new)]
+    pad[7] = new
+    moved, todo = 0, [(pad[1], pad[2], pad)]
+    while todo:
+        x, y, start_pad = todo.pop()
+        for segs in out['tracks'].values():
+            for s in segs:
+                if s[5] != old:
+                    continue
+                ends = [(s[0], s[1]), (s[2], s[3])]
+                hit = [i for i, (ex, ey) in enumerate(ends)
+                       if (on_pad(ex, ey, start_pad) if start_pad else near(ex, ey, x, y))]
+                if not hit:
+                    continue
+                s[5] = new; moved += 1
+                ex, ey = ends[1 - hit[0]]
+                stop = [(r, p) for r, p in others if on_pad(ex, ey, p)]
+                if any(p[7] == old for r, p in stop):
+                    sys.exit(f'NET_FIXES {ref}.P{pad_name}: copper reaches {stop[0][0]}.P{stop[0][1][0]}, '
+                             f'still on {out["nets"][old]}; fix not applied')
+                if not stop:
+                    todo.append((ex, ey, None))
+        for v in out['vias']:
+            if v[3] == old and not start_pad and near(v[0], v[1], x, y):
+                v[3] = new; moved += 1
+                todo.append((v[0], v[1], None))
+    print(f'net fix: {ref}.P{pad_name} + {moved} track/via pieces {out["nets"][old]} -> {name}')
+
 json.dump(out, open(sys.argv[2], 'w'), separators=(',', ':'))
 print(len(out['fps']), 'footprints', len(out['outline']), 'outline',
       {k: len(v) for k, v in out['tracks'].items()}, 'tracks')

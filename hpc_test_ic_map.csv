@@ -37,7 +37,7 @@ Testing relays (load confirm),comp_heat_aux,J9.P10,U13 (I/O expander),K4; Q21; Q
 Testing relays (load confirm),cond_heat_aux,J9.P4,U13 (I/O expander),K1; Q16; Q25 Q27 (shared safety),U21 (12V); U19 (3.3V),Shared Q27 safety switch
 Testing relays (load confirm),solenoid_valve,J12.P10,U13 (I/O expander),K6; Q28,U21 (12V); U19 (3.3V),
 Testing relays (load confirm),res_d01,J9.P8,U13 (I/O expander),K2; Q18; Q25 Q27 (shared safety),U21 (12V); U19 (3.3V),Shared Q27 safety switch
-Testing relays (load confirm),res_d02,no connector found,U13 (I/O expander),K10; Q32,U21 (12V); U19 (3.3V),K10 output net has no connector pin in the netlist - check
+Testing relays (load confirm),res_d02,J12.P4,U13 (I/O expander),K10; Q32,U21 (12V); U19 (3.3V),HGBV output. Schematic labels J12.P4 N_120VAC_RES_DO_2_HGBV (should be L_); net fixed in pcb_extract.py
 Testing relays (load confirm),res_d03,J9.P2,U13 (I/O expander),K3; Q15,U21 (12V); U19 (3.3V),
 Testing relays (load confirm),res_d04,J12.P2,U13 (I/O expander),K8; Q30,U21 (12V); U19 (3.3V),
 Testing relays (load confirm),fan_pump_evap,J12.P8,U13 (I/O expander),K11; Q33,U21 (12V); U19 (3.3V),
