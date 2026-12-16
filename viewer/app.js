@@ -11,6 +11,8 @@ const EASTERN = new Intl.DateTimeFormat('en-CA', {timeZone: 'America/New_York', 
 const when = s => { if (!s) return ''; const d = new Date(s); if (isNaN(d)) return s;
   const p = Object.fromEntries(EASTERN.formatToParts(d).map(x => [x.type, x.value])); return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`; };
 const short = s => s.replace(/^Testing /, '').replace(/ \(load confirm\)/, '');
+// Part value to show; none for test points (TP12 says enough; their values are just "TP" / "TestPoint_mid").
+const partVal = (ref, v) => /^TP\d/.test(ref) ? '' : v || '';
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const recordsUrl = new URL('../records/', BASE).href;
 
@@ -195,7 +197,7 @@ function makeBoard(host, B) {
     if (drag) { const s = toSvg(e.clientX, e.clientY)[2]; setView([drag.v[0] - (e.clientX - drag.x) * s, drag.v[1] - (e.clientY - drag.y) * s, view[2], view[3]]); tip.style.display = 'none'; return; }
     const r = e.target.dataset?.r; if (!r) { tip.style.display = 'none'; return; }
     const br = host.getBoundingClientRect();
-    tip.innerHTML = `<span class="ref">${esc(r)}</span> ${esc(fpBy[r].v)}`; tip.style.display = 'block';
+    tip.innerHTML = `<span class="ref">${esc(r)}</span> ${esc(partVal(r, fpBy[r].v))}`; tip.style.display = 'block';
     tip.style.left = Math.min(e.clientX - br.left + 14, br.width - 180) + 'px'; tip.style.top = (e.clientY - br.top + 14) + 'px';
   });
   svg.addEventListener('pointerleave', () => { tip.style.display = 'none'; });
@@ -263,7 +265,7 @@ function boardPage(sum, B, MAP) {
   function foundDetail() {
     const a = atts[cur], f = pcb.fpBy[found.ref], label = found.ref + (found.pin ? '.P' + found.pin[1] : '');
     const rows = found.tests.map(t => { const v = a.ch[t] || ['n', '', '']; return `<dd><span class="dot ${v[0]}"></span> ${esc(t)} — ${v[0] === 'f' ? 'FAIL' : v[0] === 'p' ? 'pass' : 'not measured'}${v[1] ? ' · ' + esc(v[1]) : ''}</dd>`; });
-    $('detail').innerHTML = `<h2 class="ref">${esc(label)}</h2><p class="sub">${esc(f.v)} · ${plural(f.p.length, 'pad')}</p><dl>
+    $('detail').innerHTML = `<h2 class="ref">${esc(label)}</h2><p class="sub">${esc([partVal(found.ref, f.v), plural(f.p.length, 'pad')].filter(Boolean).join(' · '))}</p><dl>
       ${found.netNames.length ? `<dt>Net</dt><dd class="ref">${esc(found.netNames.join(', '))}</dd>` : ''}
       <dt>Tests</dt>${rows.length ? rows.join('<dt></dt>') : '<dd>Not used by any tester check</dd>'}</dl>`;
   }
@@ -291,7 +293,7 @@ function boardPage(sum, B, MAP) {
       const count = {};
       for (const f of fails) for (const [r, role] of Object.entries(byCh[f]?.parts || {})) if (role === 'ic') count[r] = (count[r] || 0) + 1;
       const top = Object.entries(count).filter(([, n]) => n >= 2).sort((x, y) => y[1] - x[1]).slice(0, 2);
-      if (top.length) out.push(`<div class="note">${top.map(([r, n]) => `<b class="ref">${esc(r)}</b> (${esc(pcb.fpBy[r]?.v || '')}) is in <b>${n} of ${fails.length}</b> failures`).join('; ')}. <button type="button" data-ic="${esc(top[0][0])}">Show on board</button></div>`);
+      if (top.length) out.push(`<div class="note">${top.map(([r, n]) => `<b class="ref">${esc(r)}</b>${partVal(r, pcb.fpBy[r]?.v) ? ` (${esc(partVal(r, pcb.fpBy[r]?.v))})` : ''} is in <b>${n} of ${fails.length}</b> failures`).join('; ')}. <button type="button" data-ic="${esc(top[0][0])}">Show on board</button></div>`);
       else out.push(`<div class="note">${plural(fails.length, 'failing channel')}, no single IC in common.</div>`);
     } else out.push(`<div class="note ok"><b>Passed.</b> Every measured channel was within limits.</div>`);
     if (cur > 0) {

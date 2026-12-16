@@ -125,6 +125,9 @@ const svg = document.getElementById('svg'), boardEl = document.getElementById('b
 const infoEl = document.getElementById('info'), listEl = document.getElementById('list'), guideEl = document.getElementById('guide');
 const qEl = document.getElementById('q'), filterEl = document.getElementById('filter');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Part value to show; none for test points (TP12 says enough; their values are just "TP" / "TestPoint_mid").
+const partVal = r => /^TP\d/.test(r) ? '' : fpBy[r]?.v || '';
+const withVal = (r, rest) => [partVal(r), rest].filter(Boolean).join(' · ');
 const NS = 'http://www.w3.org/2000/svg';
 let B, MAP, fpBy = {}, tracksByNet = new Map(), viasByNet = new Map();
 let view = BOX.slice(), anim = 0, pinned = null, partFilter = null, lookupSel = null, hlLayer, labelLayer;
@@ -246,12 +249,12 @@ function renderInfo(sel) {
   if (!sel) { infoEl.innerHTML = `<h2>Pick a test</h2><p class="sub">${MAP.length} checks traced from the V1.4 layout. The highlight shows the connector pin, the ICs and key parts in its path, and the copper that joins them.</p>`; return; }
   if (sel.look) {
     const f = fpBy[sel.look], tests = testsFor(sel);
-    infoEl.innerHTML = `<h2><span class="ref">${esc(sel.look + (sel.pin ? '.P' + sel.pin[1] : ''))}</span></h2><p class="sub">${esc(f.v)} · ${f.p.length} pad${f.p.length === 1 ? '' : 's'}</p><dl>
+    infoEl.innerHTML = `<h2><span class="ref">${esc(sel.look + (sel.pin ? '.P' + sel.pin[1] : ''))}</span></h2><p class="sub">${esc(withVal(sel.look, `${f.p.length} pad${f.p.length === 1 ? '' : 's'}`))}</p><dl>
       ${sel.netNames.length ? `<dt>Net${sel.netNames.length > 1 ? 's' : ''}</dt><dd class="ref">${esc(sel.netNames.join(', '))}</dd>` : ''}
       <dt>Tests</dt><dd>${tests.length ? esc(tests.map(t => t.ch).join(', ')) : 'Not used by any tester check'}</dd></dl>`;
     return;
   }
-  if (sel.group) { infoEl.innerHTML = `<h2>Everything through <span class="ref">${esc(sel.group)}</span></h2><p class="sub">${esc(fpBy[sel.group]?.v || '')} · used by ${sel.count} test${sel.count === 1 ? '' : 's'}</p>`; return; }
+  if (sel.group) { infoEl.innerHTML = `<h2>Everything through <span class="ref">${esc(sel.group)}</span></h2><p class="sub">${esc(withVal(sel.group, `used by ${sel.count} test${sel.count === 1 ? '' : 's'}`))}</p>`; return; }
   infoEl.innerHTML = `<h2>${esc(sel.ch)}</h2><p class="sub">${esc(sel.step)}</p><dl>
     <dt>Connector</dt><dd class="ref">${esc(sel.conn)}</dd>
     <dt>ICs</dt><dd>${esc(sel.ics)}</dd>
@@ -323,7 +326,7 @@ svg.addEventListener('pointermove', e => {
   const r = e.target.dataset?.r;
   if (!r) { tip.style.display = 'none'; return; }
   const f = fpBy[r], n = MAP.filter(m => m.parts[r]).length, br = boardEl.getBoundingClientRect();
-  tip.innerHTML = `<span class="ref">${esc(r)}</span> ${esc(f.v)}${n ? `<br>${n} test${n === 1 ? '' : 's'} · click to list` : ''}`;
+  tip.innerHTML = `<span class="ref">${esc(r)}</span> ${esc(partVal(r))}${n ? `<br>${n} test${n === 1 ? '' : 's'} · click to list` : ''}`;
   tip.style.display = 'block';
   tip.style.left = Math.min(e.clientX - br.left + 14, br.width - 200) + 'px'; tip.style.top = (e.clientY - br.top + 14) + 'px';
 });
