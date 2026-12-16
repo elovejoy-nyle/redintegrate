@@ -105,3 +105,21 @@ tr.link{cursor:pointer}tr.link:hover td{background:var(--soft)}
 td a{font-weight:600;text-decoration:none}
 .count{color:var(--mute);font-size:14px;margin-top:10px}
 @media(max-width:640px){table{font-size:14px}.hide-s{display:none}}
+
+/* test report page (viewer/report.html) */
+.report{max-width:1100px}
+.crumb{margin:0 0 10px;font-size:14px}.crumb a{text-decoration:none}
+.report h1 .att{color:var(--mute);font-weight:600}
+.report h2{font:600 22px/1.2 Archivo,sans-serif;margin:30px 0 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.report h3{font:600 17px/1.2 Archivo,sans-serif;margin:22px 0 8px}
+.report p{margin:8px 0}
+.badge.sm{font-size:12px;padding:2px 8px}
+.facts{display:grid;grid-template-columns:max-content max-content;gap:4px 20px;width:fit-content;max-width:100%;margin:18px 0 0;padding:12px 18px;background:var(--soft);border-radius:6px;font-size:15px}
+.facts div{display:contents}
+.facts dt{color:var(--mute)}.facts dt::after{content:":"}
+.facts dd{margin:0;font-weight:500;font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto}
+.rt td{padding:8px 10px}
+.rt tr.f td{background:var(--failbg)}
+.rt td .dot{width:8px;height:8px;vertical-align:1px}
+.rt th.num{text-align:right}

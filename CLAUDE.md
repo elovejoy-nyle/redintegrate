@@ -11,8 +11,9 @@ terminal blocks and attached equipment are covered by separate device docs.
 
 | Path | What it is | Edit by hand? |
 |---|---|---|
-| `index.html` | Test map: every EOL tester check traced to its parts on the PCB; searches tests, parts, pins (`J25.P8`) and test points (`TP205`) | Yes (self-contained) |
-| `viewer/app.js`, `viewer/app.css` | Shared code for the board list and every board's repair page | Yes |
+| `index.html` | Test map: every EOL tester check traced to its parts on the PCB; searches tests, parts, pins (`J25.P8`) and test points (`TP205`). Copies the black header styles from `viewer/app.css` | Yes (self-contained) |
+| `viewer/app.js`, `viewer/app.css` | Shared code for the board list, every board's repair page and the test report page | Yes |
+| `viewer/report.html` | Test report page: renders one tester `.md` report | Yes |
 | `viewer/board.json` | PCB geometry from the KiCad layout (Nyle_HPC_V1.4) | No: `tools/pcb_extract.py` |
 | `viewer/map.json` | Test channel → parts + copper nets | No: `tools/build_map.py` |
 | `hpc_test_ic_map.csv` / `.md` | Test channel → connector pin, ICs, key parts (source for map.json) | Yes, then rebuild map.json |
@@ -21,7 +22,8 @@ terminal blocks and attached equipment are covered by separate device docs.
 | `tools/` | Generators (see `tools/README.md`) | Yes |
 | `.github/workflows/sync-records.yml` | Hourly sync from the ledger; needs secret `LEDGER_DEPLOY_KEY` | Yes |
 | `qc/` (planned) | Visual-inspection standard: a tester PASS can still fail QC | Yes |
-| `troubleshooting/` (planned) | Field and bench diagnosis procedures | Yes |
+| `troubleshooting/` | Bench multimeter guide (power off, ohms): per-section decision tables, `steps.csv`, `test_points.csv` | No: `tools/build_troubleshooting.py` |
+| `test/`, `scratch/` | Local experiments and test scripts; gitignored | Yes |
 | `board.json`, `map.json` at root | Leftovers; nothing reads them (pages use `viewer/`) | Delete |
 
 Everything in `records/` except the md/json report copies is regenerated on every
@@ -32,7 +34,17 @@ sync. Change the generator, never the generated files.
 - `/` test map. `/records/` board list (default newest first; columns sortable).
 - `/records/NYL-xxxxxx/` repair page: attempt strip, latest attempt's failures lit
   on the PCB, "which IC do the failures share", "what changed since last attempt",
-  part/pin search with this board's results, Expand.
+  part/pin search with this board's results, Expand. The attempt line links to that
+  attempt's test report (none for summary-only attempts).
+- `/viewer/report.html?r=NYL-000001-r27` test report: the tester's `.md` rendered in
+  site style (fact list with serial and MACs, steps, per-channel tables, failing rows
+  red). First attempts have no suffix: `?r=NYL-000004`. `reportPage()` in `app.js`
+  parses only what the tester writes: `#` headings, pipe tables, `**bold**`, the
+  `**Verdict: X**` line. Underscores are channel names, never italics. If the tester's
+  report format changes, update the parser.
+- Every page has the black header: brand, links to the board records and the test map.
+- `report.html` loads `app.css?v=N` / `app.js?v=N` so browsers don't use a stale copy
+  (GitHub Pages caches ~10 min). Bump `N` when changing them.
 
 ## Updating records
 
@@ -52,6 +64,15 @@ Rebuilding the board drawing or test map (new board revision, edited CSV):
 
     python3 tools/pcb_extract.py path/to/Nyle_HPC_V1.4.kicad_pcb viewer/board.json
     python3 tools/build_map.py viewer/board.json hpc_test_ic_map.csv viewer/map.json
+    python3 tools/build_troubleshooting.py viewer/board.json viewer/map.json troubleshooting \
+      --pcb ~/Documents/GitHub/nyle-hpc/nyle-hpc/Nyle_HPC_V1.4.kicad_pcb
+
+The KiCad project (`nyle-hpc`) is read only: tools read it, never write to it.
+The troubleshooting guide treats schematic values as ideal truth, ±5% tolerance
+(`TOL`). Relay coil resistances are not in the schematic: `COIL_OHMS` in the
+generator (unknown = coil modelled open, readings flagged ‡).
+`python3 test/verify_trees.py` (local only; `test/` is gitignored) injects every
+fault and checks the guide finds it.
 
 ## Conventions
 

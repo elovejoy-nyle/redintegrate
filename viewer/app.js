@@ -320,7 +320,8 @@ function boardPage(sum, B, MAP) {
   function render() {
     const a = atts[cur];
     $('badge').innerHTML = `<span class="badge ${a.verdict === 'PASS' ? '' : 'f'}">${esc(a.verdict)}</span>`;
-    $('meta').textContent = `Attempt r${a.a} of ${atts.length}${a.started ? ' · ' + when(a.started) : ''}${a.fw ? ' · control FW ' + a.fw : ''} · board ${sum.board_rev}${a.files?.md ? '' : ' · summary only (no detailed report)'}`;
+    $('meta').innerHTML = esc(`Attempt r${a.a} of ${atts.length}${a.started ? ' · ' + when(a.started) : ''}${a.fw ? ' · control FW ' + a.fw : ''} · board ${sum.board_rev} · `) +
+      (a.files?.md ? `<a href="${new URL('report.html', BASE).href}?r=${encodeURIComponent(a.files.md.split('/').pop().replace(/\.md$/, ''))}">test report r${a.a}</a>` : 'summary only (no detailed report)');
     $('strip').innerHTML = `<span>Attempts</span>` + atts.map((x, i) => `<button type="button" class="${x.verdict === 'PASS' ? '' : 'f'}${i === cur ? ' on' : ''}" data-i="${i}" title="r${x.a} ${esc(x.verdict)} ${esc(when(x.started))}" aria-label="Attempt r${x.a}, ${esc(x.verdict)}">${x.a}</button>`).join('');
     diag(); list(); idle();
   }
@@ -341,7 +342,66 @@ function boardPage(sum, B, MAP) {
   render();
 }
 
-if (page === 'index') getJson('boards.json').then(indexPage).catch(fail);
+// ---------------- Test report (viewer/report.html?r=NYL-000001-r27) ----------------
+// Renders the tester's markdown report. Reports use only headings, pipe tables, **bold** and plain lines;
+// underscores are snake_case channel names, never italics.
+function reportPage(id, md) {
+  const serial = id.slice(0, 10), att = id.match(/-r(\d+)$/)?.[1] || '1';   // first attempt has no -r suffix
+  const boardUrl = new URL(`../records/${serial}/`, BASE).href, rawUrl = new URL(`../records/${serial}/md/${id}.md`, BASE).href;
+  const word = s => s.replace(/\*\*/g, '').trim();
+  const res = s => { const w = word(s).toUpperCase(); return w === 'FAIL' || w === 'FAILED' ? 'f' : w === 'PASS' || w === 'OK' ? 'p' : ''; };
+  const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const badge = (w, small) => `<span class="badge${res(w) === 'f' ? ' f' : res(w) === 'p' ? '' : ' n'}${small ? ' sm' : ''}">${esc(word(w))}</span>`;
+  const cells = l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+  const isTime = s => /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(s);
+  const out = []; let verdict = '', title = `Test report ${serial}`;
+  const lines = md.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (!l.trim()) continue;
+    let m;
+    if ((m = l.match(/^(#{1,4})\s+(.*)$/))) {
+      if (m[1].length === 1) { title = m[2]; continue; }
+      const t = m[2].match(/^(.*?)\s+—\s+(PASS|FAIL|ok)$/i);
+      out.push(`<h${m[1].length}>${t ? `${inline(t[1])} ${badge(t[2], 1)}` : inline(m[2])}</h${m[1].length}>`);
+    } else if (l.trim().startsWith('|')) {
+      const rows = [];
+      while (i < lines.length && lines[i].trim().startsWith('|')) rows.push(cells(lines[i++]));
+      i--;
+      const head = rows[0], body = rows.slice(1).filter(r => !r.every(c => /^:?-+:?$/.test(c)));
+      if (head.length === 2 && /^field$/i.test(head[0])) {          // report header: key/value card
+        out.push(`<dl class="facts">${body.map(([k, v]) => isTime(v)
+          ? `<div><dt>${esc(k.replace(/\s*\(UTC\)/, ''))}</dt><dd>${esc(when(v))}</dd></div>`
+          : `<div><dt>${esc(k)}</dt><dd class="${/MAC/.test(k) ? 'ref' : ''}">${inline(v)}</dd></div>`).join('')}</dl>`);
+        continue;
+      }
+      const ri = head.findIndex(h => /^result$/i.test(h));
+      const num = head.map(h => /^(measured|expected)$/i.test(h));
+      out.push(`<div class="tw"><table class="rt"><thead><tr>${head.map((h, j) => `<th${num[j] ? ' class="num"' : ''}>${inline(h)}</th>`).join('')}</tr></thead><tbody>${
+        body.map(r => `<tr${ri >= 0 && res(r[ri]) === 'f' ? ' class="f"' : ''}>${r.map((c, j) =>
+          j === ri ? `<td class="nw">${res(c) ? `<span class="dot ${res(c) === 'f' ? 'f' : ''}"></span> ` : ''}${esc(word(c))}</td>`
+          : `<td${num[j] ? ' class="num"' : j === 0 ? ' class="nw"' : ''}>${isTime(c) ? esc(when(c)) : inline(c)}</td>`).join('')}</tr>`).join('')
+      }</tbody></table></div>`);
+    } else if ((m = l.match(/^\*\*Verdict:\s*(\w+)\*\*\s*(.*)$/))) {
+      verdict = badge(m[1]) + (m[2] ? ` <span class="meta">${inline(m[2].replace(/^⚠️\s*/, ''))}</span>` : '');
+    } else out.push(`<p>${inline(l)}</p>`);
+  }
+  document.title = `${serial} r${att} · test report`;
+  app.innerHTML = bar(`<a href="${boardUrl}">${esc(serial)}</a>`) + `<main class="page report">
+    <p class="crumb"><a href="${boardUrl}">← ${esc(serial)} repair page</a></p>
+    <div class="head"><h1>${esc(serial)} <span class="att">r${esc(att)}</span></h1>${verdict}</div>
+    <p class="meta">${inline(title)} · <a href="${rawUrl}">raw .md</a></p>
+    ${out.join('\n')}</main>`;
+}
+
+if (page === 'report') {
+  const id = new URLSearchParams(location.search).get('r') || '';
+  if (!/^NYL-\d{6}(-r\d+)?$/.test(id)) fail(new Error(`no report named "${id}"`));
+  else fetch(new URL(`../records/${id.slice(0, 10)}/md/${id}.md`, BASE))
+    .then(r => { if (!r.ok) throw new Error(`report ${id} (${r.status})`); return r.text(); })
+    .then(md => reportPage(id, md)).catch(fail);
+}
+else if (page === 'index') getJson('boards.json').then(indexPage).catch(fail);
 else if (page === 'board') Promise.all([getJson('summary.json'), getJson(new URL('board.json', BASE)), getJson(new URL('map.json', BASE))])
   .then(([s, b, m]) => boardPage(s, b, m)).catch(fail);
 }

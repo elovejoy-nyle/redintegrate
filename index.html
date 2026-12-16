@@ -6,7 +6,7 @@
 <title>HPC board test map</title>
 <meta name="claude:search" content="An interactive circuit board viewer for the Nyle HPC controller. Hover or tap a tester check, such as an NTC, pressure input, digital input or relay, and the board zooms to the connector pin, ICs and copper traces in that signal path. Looks like a green PCB under an inspection lamp, with a searchable list of tests beside it. Also called a board map, test-to-IC lookup or PCB troubleshooting guide.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 /* VOICE: bench tool, calm and exact — a tech reads it mid-repair.
    IDEA: an inspection loupe over the real PCB; pick a test, the lamp swings to its parts.
@@ -26,16 +26,26 @@ button{font:inherit;color:inherit}
 <body>
 
 <style>
+/* black header band, same as the records pages (viewer/app.css .bar) */
+.bar{background:#111214;color:#fff;border-bottom:4px solid #d71f27}
+.bar-in{max-width:1400px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px max(3vw,16px)}
+.brand{white-space:nowrap;font:800 18px/1 Archivo,sans-serif;letter-spacing:.01em;color:#fff;text-decoration:none}
+.brand span{color:#d71f27}
+.bar nav{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
+.bar nav a{color:#e8e8ea;text-decoration:none;padding:8px 2px;white-space:nowrap}
+.bar nav a:hover{color:#fff;text-decoration:underline}
 .top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding:18px max(3vw,16px) 10px}
 .top h1{margin:0;font-size:clamp(24px,3vw,32px);line-height:1.05;font-weight:600}
 .top p{margin:0;color:var(--mute);font-size:14px}
 .wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;padding:0 max(3vw,16px) 28px;align-items:start}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
-<header class="top">
+<header class="bar"><div class="bar-in"><a class="brand" href="./">Nyle HPC <span>·</span> Test map</a>
+  <nav><a href="records/">HPC board records</a></nav></div></header>
+<div class="top">
   <h1>HPC board test map</h1>
-  <p>Hover a test to zoom to its parts. Click to pin it. Search any part, connector pin or test point to find it on the board. <a href="records/">Board records →</a></p>
-</header>
+  <p>Hover a test to zoom to its parts. Click to pin it. Search any part, connector pin or test point to find it on the board.</p>
+</div>
 
 <main class="wrap">
 

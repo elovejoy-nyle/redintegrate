@@ -41,6 +41,21 @@ test list changes (for example a new board revision):
     python3 tools/pcb_extract.py path/to/Nyle_HPC_V1.4.kicad_pcb viewer/board.json
     python3 tools/build_map.py viewer/board.json hpc_test_ic_map.csv viewer/map.json
 
+## build_troubleshooting.py — multimeter troubleshooting guide
+
+Builds `troubleshooting/` from the schematic values in `viewer/board.json`
+and the tester channels in `viewer/map.json`:
+
+    python3 tools/build_troubleshooting.py viewer/board.json viewer/map.json troubleshooting \
+        --pcb path/to/Nyle_HPC_V1.4.kicad_pcb
+
+`--pcb` only adds schematic sheet names (read only). For each tester channel,
+and each schematic sheet's remaining parts, it simulates every part open or
+shorted, then picks the readings that confirm the section first and isolate a
+fault in as few readings as possible. Every reading is Good (±5%), Open (OL),
+Short (under 1 Ω), Low or High, and each table row says the next step or the
+faulty part. Outputs: `README.md`, `sections/*.md`, `steps.csv`, `test_points.csv`.
+
 ## Viewing locally
 
 The pages load their data with fetch(), so serve the repo over http:
